@@ -22,6 +22,7 @@ public class ReminderResponse {
     private OffsetDateTime startTime;
     private OffsetDateTime nextRunTime;
     private Boolean isActive;
+    private String[] channels;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 }

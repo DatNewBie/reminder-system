@@ -24,4 +24,6 @@ public class UpdateReminderRequest {
     private OffsetDateTime startTime;
 
     private Boolean isActive;
+
+    private String[] channels;
 }

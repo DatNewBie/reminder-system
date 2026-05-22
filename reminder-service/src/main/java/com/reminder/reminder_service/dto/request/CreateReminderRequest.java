@@ -22,4 +22,6 @@ public class CreateReminderRequest {
 
     @NotNull(message = "Start time is required")
     private OffsetDateTime startTime;
+
+    private String[] channels;
 }
