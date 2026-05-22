@@ -43,6 +43,9 @@ public class ReminderService {
         reminder.setStartTime(req.getStartTime());
         reminder.setNextRunTime(req.getStartTime());
         reminder.setIsActive(true);
+        reminder.setChannels(req.getChannels() != null && req.getChannels().length > 0 
+                ? req.getChannels() 
+                : new String[]{"email", "sms", "push"});
 
         Reminder saved = reminderRepository.save(reminder);
         log.info("Created reminder with id: {} for user: {}", saved.getId(), userId);
@@ -75,6 +78,9 @@ public class ReminderService {
         reminder.setNextRunTime(req.getStartTime());
         if (req.getIsActive() != null) {
             reminder.setIsActive(req.getIsActive());
+        }
+        if (req.getChannels() != null) {
+            reminder.setChannels(req.getChannels());
         }
 
         return toResponse(reminderRepository.save(reminder));
@@ -187,6 +193,7 @@ public class ReminderService {
                 .startTime(r.getStartTime())
                 .nextRunTime(r.getNextRunTime())
                 .isActive(r.getIsActive())
+                .channels(r.getChannels())
                 .createdAt(r.getCreatedAt())
                 .updatedAt(r.getUpdatedAt())
                 .build();

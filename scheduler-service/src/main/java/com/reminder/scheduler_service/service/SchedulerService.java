@@ -54,12 +54,37 @@ public class SchedulerService {
                 idempotencyKey
         );
 
-        notificationPublisher.publishToAllChannels(message);
+        publishToSelectedChannels(reminder, message);
 
         executionLogService.logSuccess(reminder.getId(), reminder.getNextRunTime());
 
         if (reminder.getRrule() != null && !reminder.getRrule().isEmpty()) {
             updateNextRunTime(reminder);
+        }
+    }
+
+    private void publishToSelectedChannels(ReminderDTO reminder, NotificationMessage message) {
+        if (reminder.getChannels() != null && reminder.getChannels().length > 0) {
+            for (String channel : reminder.getChannels()) {
+                switch (channel.toLowerCase()) {
+                    case "email" -> {
+                        notificationPublisher.publishToEmail(message);
+                        log.info("Published to email channel for reminder: {}", reminder.getId());
+                    }
+                    case "sms" -> {
+                        notificationPublisher.publishToSms(message);
+                        log.info("Published to SMS channel for reminder: {}", reminder.getId());
+                    }
+                    case "push" -> {
+                        notificationPublisher.publishToPush(message);
+                        log.info("Published to push channel for reminder: {}", reminder.getId());
+                    }
+                    default -> log.warn("Unknown channel: {} for reminder: {}", channel, reminder.getId());
+                }
+            }
+        } else {
+            log.info("No channels specified, publishing to all channels for reminder: {}", reminder.getId());
+            notificationPublisher.publishToAllChannels(message);
         }
     }
 

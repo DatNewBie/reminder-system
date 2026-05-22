@@ -15,4 +15,5 @@ public class ReminderDTO {
     private OffsetDateTime startTime;
     private OffsetDateTime nextRunTime;
     private Boolean isActive;
+    private String[] channels;
 }
