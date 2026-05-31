@@ -20,3 +20,61 @@ spring:
   dotenv:
     enabled: true
     filename: .env
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: ${RABBITMQ_PORT}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    virtual-host: ${RABBITMQ_VHOST}
+    listener:
+      simple:
+        concurrency: 3
+        max-concurrency: 10
+        acknowledge-mode: manual
+        retry:
+          enabled: true
+          initial-interval: 3000
+          max-attempts: 3
+          multiplier: 2
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+rabbitmq:
+  exchange: ${RABBITMQ_EXCHANGE}
+  email:
+    queue: ${RABBITMQ_EMAIL_QUEUE}
+    routing-key: ${RABBITMQ_EMAIL_ROUTING_KEY}
+    dlq: ${RABBITMQ_EMAIL_DLQ}
+  sms:
+    queue: ${RABBITMQ_SMS_QUEUE}
+    routing-key: ${RABBITMQ_SMS_ROUTING_KEY}
+    dlq: ${RABBITMQ_SMS_DLQ}
+  push:
+    queue: ${RABBITMQ_PUSH_QUEUE}
+    routing-key: ${RABBITMQ_PUSH_ROUTING_KEY}
+    dlq: ${RABBITMQ_PUSH_DLQ}
+  dlx: ${RABBITMQ_DLX}
+
+notification:
+  idempotency:
+    ttl-hours: 24
+  websocket:
+    endpoint: /ws
+    topic-prefix: /topic/notifications
