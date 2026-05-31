@@ -20,7 +20,7 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-    baseline-on-migrate: false
+    baseline-on-migrate: true
 
 server:
   port: ${AUTH_SERVICE_PORT:8084}

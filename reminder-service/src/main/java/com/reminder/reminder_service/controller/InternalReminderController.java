@@ -1,7 +1,7 @@
 package com.reminder.reminder_service.controller;
 
 import com.reminder.reminder_service.dto.request.UpdateNextRunTimeRequest;
-import com.reminder.reminder_service.entity.Reminder;
+import com.reminder.reminder_service.dto.response.InternalReminderDTO;
 import com.reminder.reminder_service.service.ReminderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +20,13 @@ public class InternalReminderController {
     private final ReminderService reminderService;
 
     @GetMapping("/due")
-    public ResponseEntity<List<Reminder>> getDueReminders(@RequestParam OffsetDateTime now) {
-        return ResponseEntity.ok(reminderService.findDueReminders(now));
+    public ResponseEntity<List<InternalReminderDTO>> getDueReminders(@RequestParam String now) {
+        try {
+            OffsetDateTime dateTime = OffsetDateTime.parse(now);
+            return ResponseEntity.ok(reminderService.findDueRemindersDTO(dateTime));
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse datetime: '" + now + "'", e);
+        }
     }
 
     @PutMapping("/{id}/next-run-time")
@@ -35,8 +40,9 @@ public class InternalReminderController {
     @GetMapping("/compute-next-occurrence")
     public ResponseEntity<OffsetDateTime> computeNextOccurrence(
             @RequestParam String rrule,
-            @RequestParam OffsetDateTime currentTime) {
-        OffsetDateTime nextOccurrence = reminderService.computeNextOccurrence(rrule, currentTime);
+            @RequestParam String currentTime) {
+        OffsetDateTime dateTime = OffsetDateTime.parse(currentTime);
+        OffsetDateTime nextOccurrence = reminderService.computeNextOccurrence(rrule, dateTime);
         return ResponseEntity.ok(nextOccurrence);
     }
 }

@@ -3,6 +3,7 @@ package com.reminder.reminder_service.service;
 import com.reminder.reminder_service.dto.request.CreateReminderRequest;
 import com.reminder.reminder_service.dto.request.PreviewReminderRequest;
 import com.reminder.reminder_service.dto.request.UpdateReminderRequest;
+import com.reminder.reminder_service.dto.response.InternalReminderDTO;
 import com.reminder.reminder_service.dto.response.ReminderResponse;
 import com.reminder.reminder_service.entity.Reminder;
 import com.reminder.reminder_service.exception.ReminderNotFoundException;
@@ -107,6 +108,16 @@ public class ReminderService {
         return reminders;
     }
 
+    @Transactional(readOnly = true)
+    public List<InternalReminderDTO> findDueRemindersDTO(OffsetDateTime now) {
+        log.debug("Finding due reminders at: {}", now);
+        List<Reminder> reminders = reminderRepository.findDueReminders(now);
+        log.info("Found {} due reminders", reminders.size());
+        return reminders.stream()
+                .map(this::toInternalDTO)
+                .toList();
+    }
+
     @Transactional
     public void updateNextRunTime(UUID reminderId, OffsetDateTime nextRunTime) {
         log.info("Updating next run time for reminder: {} to: {}", reminderId, nextRunTime);
@@ -196,6 +207,20 @@ public class ReminderService {
                 .channels(r.getChannels())
                 .createdAt(r.getCreatedAt())
                 .updatedAt(r.getUpdatedAt())
+                .build();
+    }
+
+    private InternalReminderDTO toInternalDTO(Reminder r) {
+        return InternalReminderDTO.builder()
+                .id(r.getId())
+                .userId(r.getUserId())
+                .title(r.getTitle())
+                .message(r.getMessage())
+                .rrule(r.getRrule())
+                .startTime(r.getStartTime())
+                .nextRunTime(r.getNextRunTime())
+                .isActive(r.getIsActive())
+                .channels(r.getChannels())
                 .build();
     }
 }
