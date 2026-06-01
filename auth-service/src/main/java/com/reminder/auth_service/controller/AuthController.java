@@ -46,8 +46,9 @@ public class AuthController {
     }
 
     @PostMapping("/logout-all")
-    public ResponseEntity<Void> logoutAll(@RequestParam UUID userId) {
-        authService.logoutAllDevices(userId);
+    public ResponseEntity<Void> logoutAll(@RequestHeader("Authorization") String authHeader) {
+        String refreshToken = authHeader.replace("Bearer ", "");
+        authService.logoutAllDevices(refreshToken);
         return ResponseEntity.noContent().build();
     }
 }

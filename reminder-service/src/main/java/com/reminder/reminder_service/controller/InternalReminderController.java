@@ -45,4 +45,10 @@ public class InternalReminderController {
         OffsetDateTime nextOccurrence = reminderService.computeNextOccurrence(rrule, dateTime);
         return ResponseEntity.ok(nextOccurrence);
     }
+
+    @PutMapping("/{id}/deactivate")
+    public ResponseEntity<Void> deactivateReminder(@PathVariable UUID id) {
+        reminderService.deactivateReminder(id);
+        return ResponseEntity.noContent().build();
+    }
 }

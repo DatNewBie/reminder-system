@@ -56,10 +56,12 @@ public class SchedulerService {
 
         publishToSelectedChannels(reminder, message);
 
-        executionLogService.logSuccess(reminder.getId(), reminder.getNextRunTime());
-
         if (reminder.getRrule() != null && !reminder.getRrule().isEmpty()) {
+            executionLogService.logSuccess(reminder.getId(), reminder.getNextRunTime());
             updateNextRunTime(reminder);
+        } else {
+            reminderServiceClient.deactivateReminder(reminder.getId());
+            log.info("Deactivated one-time reminder: {}", reminder.getId());
         }
     }
 

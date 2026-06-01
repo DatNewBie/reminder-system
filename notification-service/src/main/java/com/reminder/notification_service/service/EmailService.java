@@ -1,6 +1,8 @@
 package com.reminder.notification_service.service;
 
+import com.reminder.notification_service.client.UserServiceClient;
 import com.reminder.notification_service.dto.NotificationMessage;
+import com.reminder.notification_service.dto.UserDto;
 import com.reminder.notification_service.exception.NotificationSendException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,25 +16,30 @@ import org.springframework.stereotype.Service;
 public class EmailService {
 
     private final JavaMailSender mailSender;
+    private final UserServiceClient userServiceClient;
 
     public void sendNotification(NotificationMessage notification) {
         try {
+            UserDto user = userServiceClient.getUserById(notification.getUserId());
+            
             SimpleMailMessage message = new SimpleMailMessage();
-            message.setTo("user-" + notification.getUserId() + "@example.com");
+            message.setTo(user.getEmail());
             message.setSubject("Reminder: " + notification.getTitle());
-            message.setText(buildEmailBody(notification));
+            message.setText(buildEmailBody(notification, user));
             
             mailSender.send(message);
-            log.info("Email sent successfully for reminder: {}", notification.getReminderId());
+            log.info("Email sent successfully to {} for reminder: {}", user.getEmail(), notification.getReminderId());
         } catch (Exception e) {
             log.error("Failed to send email for reminder: {}", notification.getReminderId(), e);
             throw new NotificationSendException("email", notification.getTitle(), e);
         }
     }
 
-    private String buildEmailBody(NotificationMessage notification) {
+    private String buildEmailBody(NotificationMessage notification, UserDto user) {
+        String greeting = user.getFullName() != null ? "Hello " + user.getFullName() : "Hello";
+        
         return String.format("""
-                Hello,
+                %s,
                 
                 This is a reminder notification:
                 
@@ -43,6 +50,7 @@ public class EmailService {
                 Best regards,
                 Reminder System
                 """,
+                greeting,
                 notification.getTitle(),
                 notification.getMessage(),
                 notification.getExecutionTime());

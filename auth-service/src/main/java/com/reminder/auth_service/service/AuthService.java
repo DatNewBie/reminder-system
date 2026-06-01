@@ -139,8 +139,12 @@ public class AuthService {
     }
     
     @Transactional
-    public void logoutAllDevices(UUID userId) {
-        refreshTokenRepository.revokeAllByUserId(userId, OffsetDateTime.now());
+    public void logoutAllDevices(String refreshToken) {
+        String tokenHash = jwtUtil.hashToken(refreshToken);
+        RefreshToken storedToken = refreshTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new RuntimeException("Invalid refresh token"));
+        
+        refreshTokenRepository.revokeAllByUserId(storedToken.getUserId(), OffsetDateTime.now());
     }
     
     private void storeRefreshToken(UUID userId, String refreshToken, UUID tokenFamily) {
