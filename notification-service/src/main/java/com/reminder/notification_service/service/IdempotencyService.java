@@ -23,7 +23,7 @@ public class IdempotencyService {
 
     public boolean tryMarkAsProcessed(String idempotencyKey, String channel) {
         try {
-            String key = KEY_PREFIX + idempotencyKey;
+            String key = KEY_PREFIX + channel + ":" + idempotencyKey;
             String value = String.format("{\"channel\":\"%s\",\"processedAt\":\"%s\"}", 
                     channel, OffsetDateTime.now());
             

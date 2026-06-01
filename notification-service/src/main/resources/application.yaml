@@ -78,3 +78,7 @@ notification:
   websocket:
     endpoint: /ws
     topic-prefix: /topic/notifications
+
+auth:
+  service:
+    url: ${AUTH_SERVICE_URL:http://localhost:8081}

@@ -128,6 +128,16 @@ public class ReminderService {
         log.debug("Updated next run time for reminder: {}", reminderId);
     }
 
+    @Transactional
+    public void deactivateReminder(UUID reminderId) {
+        log.info("Deactivating reminder: {}", reminderId);
+        Reminder reminder = reminderRepository.findById(reminderId)
+                .orElseThrow(() -> new ReminderNotFoundException(reminderId));
+        reminder.setIsActive(false);
+        reminderRepository.save(reminder);
+        log.debug("Deactivated reminder: {}", reminderId);
+    }
+
     public OffsetDateTime computeNextOccurrence(String rrule, OffsetDateTime currentTime) {
         log.debug("Computing next occurrence for rrule: {} from: {}", rrule, currentTime);
         if (rrule == null || rrule.isBlank()) {

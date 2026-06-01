@@ -73,4 +73,17 @@ public class ReminderServiceClient {
             log.error("Failed to update next run time for reminder: {}", reminderId, e);
         }
     }
+
+    public void deactivateReminder(UUID reminderId) {
+        try {
+            webClient.put()
+                    .uri("/internal/reminders/{id}/deactivate", reminderId)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+            log.info("Deactivated reminder: {}", reminderId);
+        } catch (Exception e) {
+            log.error("Failed to deactivate reminder: {}", reminderId, e);
+        }
+    }
 }

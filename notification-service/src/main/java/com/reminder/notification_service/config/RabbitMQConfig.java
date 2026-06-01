@@ -72,7 +72,8 @@ public class RabbitMQConfig {
     public Queue emailQueue() {
         return QueueBuilder.durable(emailQueue)
                 .withArgument("x-dead-letter-exchange", dlx)
-                .withArgument("x-dead-letter-routing-key", emailRoutingKey)
+                .withArgument("x-dead-letter-routing-key", emailDlq)
+                .withArgument("x-message-ttl", 300000)
                 .build();
     }
 
@@ -88,14 +89,15 @@ public class RabbitMQConfig {
 
     @Bean
     public Binding emailDlqBinding() {
-        return BindingBuilder.bind(emailDlq()).to(deadLetterExchange()).with(emailRoutingKey);
+        return BindingBuilder.bind(emailDlq()).to(deadLetterExchange()).with(emailDlq);
     }
 
     @Bean
     public Queue smsQueue() {
         return QueueBuilder.durable(smsQueue)
                 .withArgument("x-dead-letter-exchange", dlx)
-                .withArgument("x-dead-letter-routing-key", smsRoutingKey)
+                .withArgument("x-dead-letter-routing-key", smsDlq)
+                .withArgument("x-message-ttl", 300000)
                 .build();
     }
 
@@ -111,14 +113,15 @@ public class RabbitMQConfig {
 
     @Bean
     public Binding smsDlqBinding() {
-        return BindingBuilder.bind(smsDlq()).to(deadLetterExchange()).with(smsRoutingKey);
+        return BindingBuilder.bind(smsDlq()).to(deadLetterExchange()).with(smsDlq);
     }
 
     @Bean
     public Queue pushQueue() {
         return QueueBuilder.durable(pushQueue)
                 .withArgument("x-dead-letter-exchange", dlx)
-                .withArgument("x-dead-letter-routing-key", pushRoutingKey)
+                .withArgument("x-dead-letter-routing-key", pushDlq)
+                .withArgument("x-message-ttl", 300000)
                 .build();
     }
 
@@ -134,6 +137,6 @@ public class RabbitMQConfig {
 
     @Bean
     public Binding pushDlqBinding() {
-        return BindingBuilder.bind(pushDlq()).to(deadLetterExchange()).with(pushRoutingKey);
+        return BindingBuilder.bind(pushDlq()).to(deadLetterExchange()).with(pushDlq);
     }
 }
