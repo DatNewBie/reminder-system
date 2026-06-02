@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -32,8 +33,8 @@ public class Reminder {
     @Column(columnDefinition = "text")
     private String rrule;
 
-    @Column(name = "start_time", nullable = false)
-    private OffsetDateTime startTime;
+    @Column(name = "reminder_time")
+    private LocalTime reminderTime;
 
     @Column(name = "next_run_time", nullable = false)
     private OffsetDateTime nextRunTime;
