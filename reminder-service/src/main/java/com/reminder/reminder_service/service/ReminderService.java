@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -36,13 +37,35 @@ public class ReminderService {
         log.info("Creating reminder for user: {}, title: {}", userId, req.getTitle());
         validateRrule(req.getRrule());
 
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime nextRunTime;
+        
+        if (req.getRrule() != null && !req.getRrule().isBlank()) {
+            if (req.getReminderTime() == null) {
+                throw new IllegalArgumentException("Reminder time is required for recurring reminders");
+            }
+            
+            nextRunTime = computeNextOccurrence(req.getRrule(), req.getReminderTime(), now);
+            if (nextRunTime == null) {
+                throw new IllegalArgumentException("No future occurrences found for the given rrule");
+            }
+        } else {
+            if (req.getStartTime() == null) {
+                throw new IllegalArgumentException("Start time is required for one-time reminders");
+            }
+            nextRunTime = req.getStartTime();
+            if (nextRunTime.isBefore(now)) {
+                throw new IllegalArgumentException("Start time must be in the future for one-time reminders");
+            }
+        }
+
         Reminder reminder = new Reminder();
         reminder.setUserId(userId);
         reminder.setTitle(req.getTitle());
         reminder.setMessage(req.getMessage());
         reminder.setRrule(req.getRrule());
-        reminder.setStartTime(req.getStartTime());
-        reminder.setNextRunTime(req.getStartTime());
+        reminder.setReminderTime(req.getReminderTime());
+        reminder.setNextRunTime(nextRunTime);
         reminder.setIsActive(true);
         reminder.setChannels(req.getChannels() != null && req.getChannels().length > 0 
                 ? req.getChannels() 
@@ -75,7 +98,6 @@ public class ReminderService {
         reminder.setTitle(req.getTitle());
         reminder.setMessage(req.getMessage());
         reminder.setRrule(req.getRrule());
-        reminder.setStartTime(req.getStartTime());
         reminder.setNextRunTime(req.getStartTime());
         if (req.getIsActive() != null) {
             reminder.setIsActive(req.getIsActive());
@@ -138,6 +160,43 @@ public class ReminderService {
         log.debug("Deactivated reminder: {}", reminderId);
     }
 
+    public OffsetDateTime computeNextOccurrence(String rrule, LocalTime reminderTime, OffsetDateTime currentTime) {
+        log.debug("Computing next occurrence for rrule: {} with reminderTime: {} from: {}", rrule, reminderTime, currentTime);
+        if (rrule == null || rrule.isBlank()) {
+            log.debug("No rrule provided, returning null");
+            return null;
+        }
+        
+        try {
+            Recur recur = new Recur(rrule);
+            OffsetDateTime seedTime = currentTime.minusYears(1);
+            DateTime seed = new DateTime(seedTime.toInstant().toEpochMilli());
+            DateTime periodStart = seed;
+            DateTime periodEnd = new DateTime(currentTime.plusYears(5).toInstant().toEpochMilli());
+            
+            DateList dates = recur.getDates(seed, periodStart, periodEnd, Value.DATE_TIME);
+            log.debug("Generated {} dates from rrule", dates.size());
+            
+            OffsetDateTime nextOccurrence = dates.stream()
+                    .map(d -> {
+                        OffsetDateTime dateOnly = OffsetDateTime.ofInstant(Instant.ofEpochMilli(d.getTime()), currentTime.getOffset());
+                        return dateOnly.toLocalDate()
+                                .atTime(reminderTime)
+                                .atZone(currentTime.getOffset())
+                                .toOffsetDateTime();
+                    })
+                    .peek(dt -> log.debug("Date with reminderTime: {}, isAfter({}): {}", dt, currentTime, dt.isAfter(currentTime)))
+                    .filter(dt -> dt.isAfter(currentTime))
+                    .findFirst()
+                    .orElse(null);
+            log.debug("Computed next occurrence: {}", nextOccurrence);
+            return nextOccurrence;
+        } catch (Exception e) {
+            log.error("Error computing next occurrence for rrule: {}", rrule, e);
+            throw new RruleValidationException(rrule, e.getMessage());
+        }
+    }
+
     public OffsetDateTime computeNextOccurrence(String rrule, OffsetDateTime currentTime) {
         log.debug("Computing next occurrence for rrule: {} from: {}", rrule, currentTime);
         if (rrule == null || rrule.isBlank()) {
@@ -147,15 +206,18 @@ public class ReminderService {
         
         try {
             Recur recur = new Recur(rrule);
-            DateTime seed = new DateTime(currentTime.toInstant().toEpochMilli());
+            OffsetDateTime seedTime = currentTime.minusYears(1);
+            DateTime seed = new DateTime(seedTime.toInstant().toEpochMilli());
             DateTime periodStart = seed;
             DateTime periodEnd = new DateTime(currentTime.plusYears(5).toInstant().toEpochMilli());
             
             DateList dates = recur.getDates(seed, periodStart, periodEnd, Value.DATE_TIME);
+            log.debug("Generated {} dates from rrule", dates.size());
             
             OffsetDateTime nextOccurrence = dates.stream()
-                    .map(d -> OffsetDateTime.ofInstant(Instant.ofEpochMilli(d.getTime()), ZoneOffset.UTC))
-                    .filter(dt -> dt.isAfter(currentTime))
+                    .map(d -> OffsetDateTime.ofInstant(Instant.ofEpochMilli(d.getTime()), currentTime.getOffset()))
+                    .peek(dt -> log.debug("Date: {}, isAfter({}): {}", dt, currentTime, dt.isAfter(currentTime)))
+                    .filter(dt -> !dt.isBefore(currentTime))
                     .findFirst()
                     .orElse(null);
             log.debug("Computed next occurrence: {}", nextOccurrence);
@@ -211,7 +273,7 @@ public class ReminderService {
                 .title(r.getTitle())
                 .message(r.getMessage())
                 .rrule(r.getRrule())
-                .startTime(r.getStartTime())
+                .reminderTime(r.getReminderTime())
                 .nextRunTime(r.getNextRunTime())
                 .isActive(r.getIsActive())
                 .channels(r.getChannels())
@@ -227,7 +289,7 @@ public class ReminderService {
                 .title(r.getTitle())
                 .message(r.getMessage())
                 .rrule(r.getRrule())
-                .startTime(r.getStartTime())
+                .reminderTime(r.getReminderTime())
                 .nextRunTime(r.getNextRunTime())
                 .isActive(r.getIsActive())
                 .channels(r.getChannels())

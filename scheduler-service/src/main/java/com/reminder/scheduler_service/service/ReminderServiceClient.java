@@ -41,25 +41,6 @@ public class ReminderServiceClient {
         }
     }
 
-    public OffsetDateTime computeNextOccurrence(String rrule, OffsetDateTime currentTime) {
-        try {
-            String encodedRrule = URLEncoder.encode(rrule, StandardCharsets.UTF_8);
-            String encodedCurrentTime = URLEncoder.encode(currentTime.toString(), StandardCharsets.UTF_8);
-            String urlString = "http://localhost:8081/internal/reminders/compute-next-occurrence?rrule=" 
-                    + encodedRrule + "&currentTime=" + encodedCurrentTime;
-            URI uri = URI.create(urlString);
-            
-            return webClient.get()
-                    .uri(uri)
-                    .retrieve()
-                    .bodyToMono(OffsetDateTime.class)
-                    .block();
-        } catch (Exception e) {
-            log.error("Failed to compute next occurrence for rrule: {}", rrule, e);
-            return null;
-        }
-    }
-
     public void updateNextRunTime(UUID reminderId, OffsetDateTime nextRunTime) {
         try {
             webClient.put()

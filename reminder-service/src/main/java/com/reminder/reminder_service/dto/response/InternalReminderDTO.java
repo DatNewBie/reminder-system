@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -18,7 +19,7 @@ public class InternalReminderDTO {
     private String title;
     private String message;
     private String rrule;
-    private OffsetDateTime startTime;
+    private LocalTime reminderTime;
     private OffsetDateTime nextRunTime;
     private Boolean isActive;
     private String[] channels;

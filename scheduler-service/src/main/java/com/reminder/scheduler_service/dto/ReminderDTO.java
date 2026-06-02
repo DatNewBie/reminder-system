@@ -2,6 +2,7 @@ package com.reminder.scheduler_service.dto;
 
 import lombok.Data;
 
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -12,7 +13,7 @@ public class ReminderDTO {
     private String title;
     private String message;
     private String rrule;
-    private OffsetDateTime startTime;
+    private LocalTime reminderTime;
     private OffsetDateTime nextRunTime;
     private Boolean isActive;
     private String[] channels;

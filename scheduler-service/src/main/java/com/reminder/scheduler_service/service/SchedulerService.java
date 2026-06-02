@@ -18,6 +18,7 @@ public class SchedulerService {
     private final ReminderServiceClient reminderServiceClient;
     private final ExecutionLogService executionLogService;
     private final NotificationPublisher notificationPublisher;
+    private final RRuleCalculator rruleCalculator;
 
     public void processReminders() {
         OffsetDateTime now = OffsetDateTime.now();
@@ -92,10 +93,22 @@ public class SchedulerService {
 
     private void updateNextRunTime(ReminderDTO reminder) {
         try {
-            OffsetDateTime nextOccurrence = reminderServiceClient.computeNextOccurrence(
-                    reminder.getRrule(),
-                    reminder.getNextRunTime()
-            );
+            OffsetDateTime now = OffsetDateTime.now();
+            log.debug("Computing next occurrence for reminder {} from now: {}", reminder.getId(), now);
+            
+            OffsetDateTime nextOccurrence;
+            if (reminder.getReminderTime() != null) {
+                nextOccurrence = rruleCalculator.computeNextOccurrence(
+                        reminder.getRrule(),
+                        reminder.getReminderTime(),
+                        now
+                );
+            } else {
+                nextOccurrence = rruleCalculator.computeNextOccurrence(
+                        reminder.getRrule(),
+                        now
+                );
+            }
 
             if (nextOccurrence != null) {
                 reminderServiceClient.updateNextRunTime(reminder.getId(), nextOccurrence);
